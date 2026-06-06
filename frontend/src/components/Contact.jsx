@@ -8,7 +8,11 @@ import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { toast } from 'sonner';
-import { contactInfo, submitContactForm, submitQuoteRequest } from '../mock';
+import axios from 'axios';
+import { contactInfo } from '../mock';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 export const Contact = () => {
   const [contactFormData, setContactFormData] = useState({
@@ -22,7 +26,7 @@ export const Contact = () => {
     name: '',
     email: '',
     phone: '',
-    projectType: '',
+    project_type: '',
     budget: '',
     timeline: '',
     description: ''
@@ -36,11 +40,16 @@ export const Contact = () => {
     setIsSubmittingContact(true);
     
     try {
-      const result = await submitContactForm(contactFormData);
-      toast.success(result.message);
-      setContactFormData({ name: '', email: '', phone: '', message: '' });
+      const response = await axios.post(`${API}/contact`, contactFormData);
+      if (response.data.success) {
+        toast.success(response.data.message);
+        setContactFormData({ name: '', email: '', phone: '', message: '' });
+      } else {
+        toast.error(response.data.message || 'Failed to send message');
+      }
     } catch (error) {
-      toast.error('Failed to send message. Please try again.');
+      console.error('Contact form error:', error);
+      toast.error(error.response?.data?.message || 'Failed to send message. Please try again.');
     } finally {
       setIsSubmittingContact(false);
     }
@@ -51,11 +60,16 @@ export const Contact = () => {
     setIsSubmittingQuote(true);
     
     try {
-      const result = await submitQuoteRequest(quoteFormData);
-      toast.success(result.message);
-      setQuoteFormData({ name: '', email: '', phone: '', projectType: '', budget: '', timeline: '', description: '' });
+      const response = await axios.post(`${API}/quote`, quoteFormData);
+      if (response.data.success) {
+        toast.success(response.data.message);
+        setQuoteFormData({ name: '', email: '', phone: '', project_type: '', budget: '', timeline: '', description: '' });
+      } else {
+        toast.error(response.data.message || 'Failed to submit quote request');
+      }
     } catch (error) {
-      toast.error('Failed to submit quote request. Please try again.');
+      console.error('Quote request error:', error);
+      toast.error(error.response?.data?.message || 'Failed to submit quote request. Please try again.');
     } finally {
       setIsSubmittingQuote(false);
     }
@@ -243,8 +257,8 @@ export const Contact = () => {
                       <div className="space-y-2">
                         <Label htmlFor="quote-project-type">Project Type *</Label>
                         <Select
-                          value={quoteFormData.projectType}
-                          onValueChange={(value) => setQuoteFormData({ ...quoteFormData, projectType: value })}
+                          value={quoteFormData.project_type}
+                          onValueChange={(value) => setQuoteFormData({ ...quoteFormData, project_type: value })}
                           required
                         >
                           <SelectTrigger id="quote-project-type" className="border-2 focus:border-amber-500">
